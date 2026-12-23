@@ -28,6 +28,16 @@
     <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
   </PropertyGroup>
 
+  <!-- The APK is assembled from one inner build per RuntimeIdentifier. The referenced projects are
+       plain managed libraries restored for the desktop RuntimeIdentifiers only, so they are built
+       without one. An item definition rather than metadata on the reference below, because the
+       SDK also adds the projects ILSpy itself references. -->
+  <ItemDefinitionGroup>
+    <ProjectReference>
+      <GlobalPropertiesToRemove>RuntimeIdentifier;RuntimeIdentifiers;SelfContained</GlobalPropertiesToRemove>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" />
   </ItemGroup>
