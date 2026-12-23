@@ -27,6 +27,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Platform;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
@@ -199,6 +200,11 @@ namespace ICSharpCode.ILSpy.Mobile
 					new Setter(TemplatedControl.PaddingProperty, new Thickness(12, 8)),
 				},
 			});
+			// The theme's own brush for a checked button is too dark for the text on it.
+			Styles.Add(new Style(x => x.OfType<ToggleButton>().Class("page").Class(":checked")
+				.Template().OfType<ContentPresenter>()) {
+				Setters = { new Setter(ContentPresenter.BackgroundProperty, new SolidColorBrush(Colors.Gray, 0.35)) },
+			});
 			AddDialogStyle(x => x.OfType<Button>());
 			AddDialogStyle(x => x.OfType<TextBox>());
 			AddDialogStyle(x => x.OfType<ComboBox>());
@@ -216,6 +222,7 @@ namespace ICSharpCode.ILSpy.Mobile
 		static ToggleButton CreatePageButton(string title, Action show)
 		{
 			var button = new ToggleButton {
+				Classes = { "page" },
 				Content = title,
 				MinHeight = 48,
 				MinWidth = 72,

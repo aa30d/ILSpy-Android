@@ -37,6 +37,24 @@ wait_for() {
 	fail "$3: '$1' did not appear"
 }
 
+# tap <text>: on the first element whose text or description starts with it.
+tap() {
+	local at
+	wait_for "$1" 30 "looking for '$1'"
+	at=$(adb shell cat /sdcard/ui.xml | python3 -c '
+import re, sys
+import xml.etree.ElementTree as ET
+for node in ET.fromstring(sys.stdin.read()).iter("node"):
+    if any(node.get(a, "").replace("_", "").startswith(sys.argv[1]) for a in ("text", "content-desc")):
+        left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
+        print((left + right) // 2, (top + bottom) // 2)
+        break
+' "$1")
+	[ -n "$at" ] || fail "'$1' cannot be tapped"
+	adb shell input tap $at
+	sleep 3
+}
+
 adb install -r "$apk" || fail "installation"
 adb logcat -c
 adb shell monkey -p $package -c android.intent.category.LAUNCHER 1 > /dev/null || fail "launch"
@@ -58,6 +76,20 @@ adb shell input keyevent KEYCODE_HOME
 sleep 3
 adb shell monkey -p $package -c android.intent.category.LAUNCHER 1 > /dev/null
 wait_for "$name" 60 "returning from the background"
+
+# The tree is shown at first; a tap on the row leads to the decompiled code.
+tap "$name"
+sleep 10
+capture code
+adb shell input keyevent KEYCODE_BACK
+sleep 2
+tap "File"
+capture menu
+tap "Open from NuGet"
+capture dialog
+adb shell input keyevent KEYCODE_BACK
+sleep 2
+wait_for "$name" 30 "closing a dialog"
 
 adb logcat -d > "$out/logcat.txt"
 echo "PASSED"

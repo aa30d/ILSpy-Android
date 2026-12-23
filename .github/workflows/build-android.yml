@@ -119,6 +119,7 @@ jobs:
         touch smoke-test.log; mkdir -p smoke-test
         tail -c 3500 smoke-test.log | python3 -c "import sys;print('::notice title=log::'+sys.stdin.read().replace('%','%25').replace('\r','').replace('\n','%0A'))"
         tail -c 1200 emulator.log | python3 -c "import sys;print('::notice title=emu::'+sys.stdin.read().replace('%','%25').replace('\r','').replace('\n','%0A'))"
+        grep -oE '(text|content-desc)="[^"]+"' smoke-test/menu.xml smoke-test/failure.xml | cut -d: -f2 | tr '\n' ' ' | sed 's/^/::notice title=ui::/'; echo
         ls -R smoke-test | tr '\n' ' ' | sed 's/^/::notice title=ls::/'; echo
     - name: Report picture
       if: always()
@@ -127,7 +128,7 @@ jobs:
         cat > pic.py <<'P'
         import base64, io, glob
         from PIL import Image
-        ims = [Image.open(f).convert('RGB') for f in sorted(glob.glob('smoke-test/*.png'))]
+        ims = [Image.open(f).convert('RGB') for f in sorted(glob.glob('smoke-test/[cdmf]*.png'))]
         ims = [i.resize((i.width * 800 // i.height, 800)) for i in ims]
         o = Image.new('RGB', (sum(i.width for i in ims), 800)); x = 0
         for i in ims: o.paste(i, (x, 0)); x += i.width
