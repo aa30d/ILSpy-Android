@@ -177,7 +177,7 @@ namespace ICSharpCode.ILSpy
 		{
 			if (TryGetShell() is not { } view)
 				return;
-			await view.Initialized;
+			await view.Started;
 			var paths = new List<string>();
 			foreach (var file in files.OfType<IStorageFile>())
 				paths.Add(await Util.StorageFiles.GetReadablePathAsync(file));

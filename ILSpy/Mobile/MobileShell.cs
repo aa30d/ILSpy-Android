@@ -177,7 +177,7 @@ namespace ICSharpCode.ILSpy.Mobile
 		}
 
 		/// <summary>Completes when the assembly list has been loaded and files can be opened.</summary>
-		public Task Initialized => initialized.Task;
+		public Task Started => initialized.Task;
 
 		internal ToolPaneModel ActivePane => activePane;
 

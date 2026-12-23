@@ -49,7 +49,7 @@ public class MobileShellTests
 		var shell = new MobileShell(viewModel, AppComposition.Current.GetExport<ToolPaneRegistry>());
 		var host = new Window { Width = width, Height = 800, Content = shell };
 		host.Show();
-		await Waiters.WaitForAsync(() => shell.Initialized.IsCompleted);
+		await Waiters.WaitForAsync(() => shell.Started.IsCompleted);
 		await viewModel.AssemblyTreeModel.WaitForAssembliesAsync(1);
 		Dispatcher.UIThread.RunJobs();
 		host.Capture("shown");
