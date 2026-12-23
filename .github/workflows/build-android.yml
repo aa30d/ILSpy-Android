@@ -74,11 +74,15 @@ jobs:
     # A successful build says little about an app whose code was written for the desktop, so
     # start it. The runner's emulator needs access to KVM.
     - name: Start an emulator
-      timeout-minutes: 15
+      timeout-minutes: 10
+      env:
+        # avdmanager and the emulator have different defaults when XDG_CONFIG_HOME is set.
+        ANDROID_AVD_HOME: ${{ runner.temp }}/avd
       run: |
         echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
         sudo udevadm control --reload-rules
         sudo udevadm trigger --name-match=kvm
+        mkdir -p $ANDROID_AVD_HOME
         image='system-images;android-34;default;x86_64'
         tools=$ANDROID_HOME/cmdline-tools/latest/bin
         (yes || true) | $tools/sdkmanager --install "$image" emulator platform-tools > /dev/null
@@ -86,8 +90,11 @@ jobs:
         nohup $ANDROID_HOME/emulator/emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot \
           -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
         echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
-        $ANDROID_HOME/platform-tools/adb wait-for-device shell \
-          'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+        emulator=$!
+        until [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; do
+          kill -0 $emulator || { cat emulator.log; exit 1; }
+          sleep 3
+        done
 
     - name: Test the APK on the emulator
       timeout-minutes: 15
@@ -109,6 +116,7 @@ jobs:
     - name: Report smoke test
       if: always()
       run: |
+        touch smoke-test.log; mkdir -p smoke-test
         tail -c 3500 smoke-test.log | python3 -c "import sys;print('::notice title=log::'+sys.stdin.read().replace('%','%25').replace('\r','').replace('\n','%0A'))"
         tail -c 1200 emulator.log | python3 -c "import sys;print('::notice title=emu::'+sys.stdin.read().replace('%','%25').replace('\r','').replace('\n','%0A'))"
         ls -R smoke-test | tr '\n' ' ' | sed 's/^/::notice title=ls::/'; echo
