@@ -370,6 +370,23 @@ jobs:
     - name: Execute UI tests
       run: ./runuitests.ps1 -Shards 2 -Configuration Release -ResultsDirectory test-results
 
+    - name: Report failed UI tests
+      if: failure()
+      shell: pwsh
+      run: |
+        $f = Get-ChildItem test-results -Recurse -Filter *.trx | ForEach-Object {
+          ([xml](Get-Content -Raw $_)).TestRun.Results.UnitTestResult | Where-Object outcome -eq 'Failed' | ForEach-Object {
+            $m = "$($_.Output.ErrorInfo.Message)`n$($_.Output.ErrorInfo.StackTrace)"
+            "## $($_.testName)`n" + $m.Substring(0, [Math]::Min(700, $m.Length))
+          }
+        }
+        "::error::Failed count: $(@($f).Count)"
+        $n = [Math]::Max(1, [Math]::Ceiling(@($f).Count / 8))
+        for ($i = 0; $i -lt [Math]::Min(@($f).Count, 40); $i += $n) {
+          $s = (@($f)[$i..($i + $n - 1)] -join "`n").Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
+          "::error::$s"
+        }
+
     - name: Execute decompiler tests
       id: decompiler-tests
       if: matrix.platform != 'macos'
