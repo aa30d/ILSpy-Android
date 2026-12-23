@@ -129,7 +129,7 @@ jobs:
         cat > pic.py <<'P'
         import base64, io, glob
         from PIL import Image
-        ims = [Image.open(f).convert('RGB') for f in sorted(glob.glob('smoke-test/[cdf]*.png'))]
+        ims = [Image.open(f).convert('RGB') for f in sorted(glob.glob('smoke-test/code.png'))]
         ims = [i.resize((i.width * 800 // i.height, 800)) for i in ims]
         o = Image.new('RGB', (sum(i.width for i in ims), 800)); x = 0
         for i in ims: o.paste(i, (x, 0)); x += i.width
@@ -137,5 +137,22 @@ jobs:
             b = io.BytesIO(); o.save(b, 'WEBP', quality=q); s = base64.b64encode(b.getvalue()).decode()
             if len(s) < 27000: break
         for n in range(0, len(s), 3500): print(f'::notice title=pic{n//3500}::{s[n:n+3500]}')
+        P
+        python3 pic.py
+    - name: Report picture 2
+      if: always()
+      run: |
+        sudo apt-get install -y python3-pil > /dev/null
+        cat > pic.py <<'P'
+        import base64, io, glob
+        from PIL import Image
+        ims = [Image.open(f).convert('RGB') for f in sorted(glob.glob('smoke-test/dialog.png'))]
+        ims = [i.resize((i.width * 800 // i.height, 800)) for i in ims]
+        o = Image.new('RGB', (sum(i.width for i in ims), 800)); x = 0
+        for i in ims: o.paste(i, (x, 0)); x += i.width
+        for q in range(70, 0, -5):
+            b = io.BytesIO(); o.save(b, 'WEBP', quality=q); s = base64.b64encode(b.getvalue()).decode()
+            if len(s) < 27000: break
+        for n in range(0, len(s), 3500): print(f'::notice title=dia{n//3500}::{s[n:n+3500]}')
         P
         python3 pic.py
