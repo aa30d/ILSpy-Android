@@ -56,9 +56,10 @@ public class OpenFromGacDialogStructureTests
 	public void Dialog_Uses_A_DataGrid_With_Five_Sortable_Columns_Matching_WPF()
 	{
 		var dialog = new OpenFromGacDialog();
-		// Force layout so the DataGrid's internal column templates are realised.
-		dialog.Measure(global::Avalonia.Size.Infinity);
-		dialog.Arrange(new global::Avalonia.Rect(dialog.DesiredSize));
+		// The templates are only applied in a window. This one does not raise the dialog's Opened
+		// event, which would start scanning the GAC.
+		var window = new Window { Content = dialog };
+		window.Show();
 
 		var grid = dialog.GetVisualDescendants().OfType<DataGrid>().FirstOrDefault();
 		grid.Should().NotBeNull(

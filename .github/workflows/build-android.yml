@@ -26,6 +26,9 @@ jobs:
     needs: Gate
     if: needs.Gate.outputs.run == 'true'
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
 
     steps:
     - uses: actions/checkout@v7.0.1
@@ -67,3 +70,62 @@ jobs:
         name: ILSpy Android APK
         path: publish/*-Signed.apk
         if-no-files-found: error
+
+    # A successful build says little about an app whose code was written for the desktop, so
+    # start it. The runner's emulator needs access to KVM.
+    - name: Start an emulator
+      timeout-minutes: 15
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+        image='system-images;android-34;default;x86_64'
+        tools=$ANDROID_HOME/cmdline-tools/latest/bin
+        yes | $tools/sdkmanager --install "$image" emulator platform-tools > /dev/null
+        echo no | $tools/avdmanager create avd -n test -k "$image" --device pixel_6
+        nohup $ANDROID_HOME/emulator/emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot \
+          -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
+        echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+        $ANDROID_HOME/platform-tools/adb wait-for-device shell \
+          'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+
+    - name: Test the APK on the emulator
+      timeout-minutes: 15
+      run: |
+        cp ICSharpCode.Decompiler/bin/Release/netstandard2.0/ICSharpCode.Decompiler.dll SmokeTestLibrary.dll
+        ./BuildTools/android-smoke-test.sh publish/*-Signed.apk SmokeTestLibrary.dll smoke-test 2>&1 | tee smoke-test.log
+
+    - uses: actions/upload-artifact@v7.0.2
+      if: always()
+      with:
+        name: Android smoke test
+        path: |
+          smoke-test/
+          smoke-test.log
+          emulator.log
+        if-no-files-found: ignore
+
+    # TEMPORARY-DIAGNOSTICS
+    - name: Report smoke test
+      if: always()
+      run: |
+        tail -c 3500 smoke-test.log | python3 -c "import sys;print('::notice title=log::'+sys.stdin.read().replace('%','%25').replace('\r','').replace('\n','%0A'))"
+        tail -c 1200 emulator.log | python3 -c "import sys;print('::notice title=emu::'+sys.stdin.read().replace('%','%25').replace('\r','').replace('\n','%0A'))"
+        ls -R smoke-test | tr '\n' ' ' | sed 's/^/::notice title=ls::/'; echo
+    - name: Report picture
+      if: always()
+      run: |
+        sudo apt-get install -y python3-pil > /dev/null
+        cat > pic.py <<'P'
+        import base64, io, glob
+        from PIL import Image
+        ims = [Image.open(f).convert('RGB') for f in sorted(glob.glob('smoke-test/*.png'))]
+        ims = [i.resize((i.width * 800 // i.height, 800)) for i in ims]
+        o = Image.new('RGB', (sum(i.width for i in ims), 800)); x = 0
+        for i in ims: o.paste(i, (x, 0)); x += i.width
+        for q in range(70, 0, -5):
+            b = io.BytesIO(); o.save(b, 'WEBP', quality=q); s = base64.b64encode(b.getvalue()).decode()
+            if len(s) < 35000: break
+        for n in range(0, len(s), 3500): print(f'::notice title=pic{n//3500}::{s[n:n+3500]}')
+        P
+        python3 pic.py
