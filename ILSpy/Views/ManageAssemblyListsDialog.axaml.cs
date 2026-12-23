@@ -38,7 +38,7 @@ namespace ICSharpCode.ILSpy.Views
 	/// Rename / Delete / Reset operations + a Select button that swaps the active list.
 	/// All CRUD ops route through the shared <see cref="AssemblyListManager"/>.
 	/// </summary>
-	public partial class ManageAssemblyListsDialog : Window
+	public partial class ManageAssemblyListsDialog : Dialog
 	{
 		readonly SettingsService settingsService;
 		readonly AssemblyListManager manager;
@@ -107,7 +107,7 @@ namespace ICSharpCode.ILSpy.Views
 		internal ListBox ListsControl => listsBox;
 
 		async Task<string?> PromptAsync(string title, string? initialText = null, string? allowedName = null)
-			=> await CreatePrompt(title, initialText, allowedName).ShowDialog<string?>(this);
+			=> await CreatePrompt(title, initialText, allowedName).ShowDialog<string?>(TopLevel.GetTopLevel(this)!);
 
 		/// <summary>
 		/// Builds the name prompt for one of the CRUD flows. <paramref name="allowedName"/> is the

@@ -61,7 +61,7 @@ namespace ICSharpCode.ILSpy.Commands
 
 		async Task ExecuteAsync(AssemblyTreeNode node)
 		{
-			var owner = UiContext.MainWindow;
+			var owner = UiContext.TopLevel;
 			if (owner == null)
 				return;
 			var assembly = node.LoadedAssembly;

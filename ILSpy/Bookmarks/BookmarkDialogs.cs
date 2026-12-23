@@ -23,6 +23,7 @@ using Avalonia.Layout;
 
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Properties;
+using ICSharpCode.ILSpy.Views;
 
 namespace ICSharpCode.ILSpy.Bookmarks
 {
@@ -55,7 +56,7 @@ namespace ICSharpCode.ILSpy.Bookmarks
 		// window was closed without a choice.
 		static async Task<string?> ShowChoiceAsync(string title, string message, params (string Label, string Result)[] choices)
 		{
-			var owner = UiContext.MainWindow;
+			var owner = UiContext.TopLevel;
 			if (owner == null)
 				return null;
 
@@ -66,12 +67,10 @@ namespace ICSharpCode.ILSpy.Bookmarks
 				Spacing = 8,
 				Margin = new global::Avalonia.Thickness(0, 16, 0, 0),
 			};
-			var window = new Window {
+			var window = new Dialog {
 				Title = title,
 				SizeToContent = SizeToContent.WidthAndHeight,
 				CanResize = false,
-				WindowStartupLocation = WindowStartupLocation.CenterOwner,
-				ShowInTaskbar = false,
 			};
 			foreach (var (label, value) in choices)
 			{

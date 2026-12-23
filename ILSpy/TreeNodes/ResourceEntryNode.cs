@@ -30,6 +30,7 @@ using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TextView;
+using ICSharpCode.ILSpy.Util;
 
 namespace ICSharpCode.ILSpy.TreeNodes
 {
@@ -102,8 +103,9 @@ namespace ICSharpCode.ILSpy.TreeNodes
 			if (path == null)
 				return;
 			using var src = OpenStream();
-			using var dst = File.Create(path);
-			src.CopyTo(dst);
+			using (var dst = File.Create(path))
+				src.CopyTo(dst);
+			await StorageFiles.CompleteExportAsync(path).ConfigureAwait(false);
 		}
 
 		/// <summary>

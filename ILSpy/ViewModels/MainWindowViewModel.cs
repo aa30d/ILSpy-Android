@@ -69,7 +69,9 @@ namespace ICSharpCode.ILSpy.ViewModels
 			// AutomaticUpdateCheckEnabled preference + 7-day cooldown. Fire-and-forget so
 			// startup isn't blocked on the HTTP call. The panel stays hidden unless an
 			// actual update is available.
-			_ = updatePanel.CheckIfUpdatesAvailableAsync();
+			// The announced releases are the desktop packages, which an Android device cannot install.
+			if (!System.OperatingSystem.IsAndroid())
+				_ = updatePanel.CheckIfUpdatesAvailableAsync();
 			AppEnv.AppLog.Mark("MainWindowViewModel ctor exited");
 		}
 	}

@@ -105,7 +105,7 @@ namespace ICSharpCode.ILSpy.Commands
 		public static async Task PromptAndExportAsync(IReadOnlyList<LoadedAssembly> assemblies,
 			bool solutionMode, Language language, DockWorkspace dockWorkspace, SettingsService settingsService)
 		{
-			var owner = UiContext.MainWindow;
+			var owner = UiContext.TopLevel;
 			if (owner == null)
 				return;
 
@@ -147,6 +147,15 @@ namespace ICSharpCode.ILSpy.Commands
 		public static async Task PromptAndExportSolutionAsync(IReadOnlyList<LoadedAssembly> assemblies,
 			Language language, DockWorkspace dockWorkspace)
 		{
+			// A solution consists of many files next to the picked one, which a platform that grants
+			// access to single files does not let us create. Ask for the folder instead.
+			if (OperatingSystem.IsAndroid())
+			{
+				if (AppComposition.TryGetExport<SettingsService>() is { } settingsService)
+					await PromptAndExportAsync(assemblies, solutionMode: true, language, dockWorkspace, settingsService).ConfigureAwait(true);
+				return;
+			}
+
 			var path = await FilePickers.SaveAsync(
 				Resources.VisualStudioSolutionFileSlnAllFiles, "Solution.sln",
 				Resources._SaveCode).ConfigureAwait(true);
@@ -208,6 +217,7 @@ namespace ICSharpCode.ILSpy.Commands
 			return dockWorkspace.RunInNewTabAsync(title, async (token, progress) => {
 				var result = await ProjectExporter.ExportAsync(assemblies, solutionMode, options, settingsClone, language, progress, token)
 					.ConfigureAwait(false);
+				await StorageFiles.CompleteExportAsync(options.OutputDirectory).ConfigureAwait(false);
 				var o = new AvaloniaEditTextOutput { Title = title };
 				o.Write(result.StatusText);
 				o.WriteLine();

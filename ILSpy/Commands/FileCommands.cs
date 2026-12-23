@@ -36,6 +36,7 @@ using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.NuGetFeeds;
 using ICSharpCode.ILSpy.Processes;
 using ICSharpCode.ILSpy.TreeNodes;
+using ICSharpCode.ILSpy.Util;
 using ICSharpCode.ILSpy.Views;
 
 namespace ICSharpCode.ILSpy.Commands
@@ -60,7 +61,7 @@ namespace ICSharpCode.ILSpy.Commands
 				return;
 			}
 
-			var owner = UiContext.MainWindow;
+			var owner = UiContext.TopLevel;
 			if (owner == null)
 				return;
 
@@ -77,12 +78,11 @@ namespace ICSharpCode.ILSpy.Commands
 				},
 			});
 
-			var picked = files
-				.Select(f => f.TryGetLocalPath())
-				.Where(p => !string.IsNullOrEmpty(p))
-				.ToArray()!;
-			if (picked.Length > 0)
-				assemblyTreeModel.OpenFiles(picked!);
+			var picked = new List<string>();
+			foreach (var file in files)
+				picked.Add(await StorageFiles.GetReadablePathAsync(file));
+			if (picked.Count > 0)
+				assemblyTreeModel.OpenFiles(picked.ToArray());
 		}
 	}
 
@@ -107,13 +107,13 @@ namespace ICSharpCode.ILSpy.Commands
 		{
 			if (!CanExecute(parameter))
 				return;
-			var owner = UiContext.MainWindow;
+			var owner = UiContext.TopLevel;
 			if (owner == null)
 				return;
 			ShowAsync(owner).HandleExceptions();
 		}
 
-		async System.Threading.Tasks.Task ShowAsync(global::Avalonia.Controls.Window owner)
+		async System.Threading.Tasks.Task ShowAsync(TopLevel owner)
 		{
 			var dlg = new Views.OpenFromGacDialog();
 			var fileNames = await dlg.ShowDialog<string[]>(owner);
@@ -137,13 +137,13 @@ namespace ICSharpCode.ILSpy.Commands
 
 		public override void Execute(object? parameter)
 		{
-			var owner = UiContext.MainWindow;
+			var owner = UiContext.TopLevel;
 			if (owner == null)
 				return;
 			ShowAsync(owner).HandleExceptions();
 		}
 
-		async Task ShowAsync(global::Avalonia.Controls.Window owner)
+		async Task ShowAsync(TopLevel owner)
 		{
 			var dlg = new Views.OpenFromNuGetFeedDialog(settingsService, feedClient, iconLoader: iconLoader);
 			// The dialog result is the absolute path of the .nupkg in the global packages
@@ -159,15 +159,18 @@ namespace ICSharpCode.ILSpy.Commands
 	[method: ImportingConstructor]
 	sealed class OpenFromRunningProcessCommand(AssemblyTreeModel assemblyTreeModel) : SimpleCommand
 	{
+		// Android does not let an application see the processes of others.
+		public override bool CanExecute(object? parameter) => !System.OperatingSystem.IsAndroid();
+
 		public override void Execute(object? parameter)
 		{
-			var owner = UiContext.MainWindow;
+			var owner = UiContext.TopLevel;
 			if (owner == null)
 				return;
 			ShowAsync(owner).HandleExceptions();
 		}
 
-		async Task ShowAsync(global::Avalonia.Controls.Window owner)
+		async Task ShowAsync(TopLevel owner)
 		{
 			// A fresh explorer per invocation: it holds no cache worth keeping alive, and
 			// the process list is stale the moment the dialog closes anyway.
@@ -192,7 +195,7 @@ namespace ICSharpCode.ILSpy.Commands
 
 		public override void Execute(object? parameter)
 		{
-			var owner = UiContext.MainWindow;
+			var owner = UiContext.TopLevel;
 			if (owner == null)
 				return;
 			var dlg = new Views.ManageAssemblyListsDialog(settingsService);
@@ -329,6 +332,9 @@ namespace ICSharpCode.ILSpy.Commands
 	[Shared]
 	sealed class ExitCommand : SimpleCommand
 	{
+		// Android ends applications itself.
+		public override bool CanExecute(object? parameter) => !System.OperatingSystem.IsAndroid();
+
 		public override void Execute(object? parameter)
 		{
 			UiContext.Shutdown();

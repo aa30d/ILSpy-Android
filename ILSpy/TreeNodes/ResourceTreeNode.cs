@@ -30,6 +30,7 @@ using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TextView;
+using ICSharpCode.ILSpy.Util;
 
 namespace ICSharpCode.ILSpy.TreeNodes
 {
@@ -100,8 +101,9 @@ namespace ICSharpCode.ILSpy.TreeNodes
 			if (src == null)
 				return;
 			src.Position = 0;
-			using var dst = File.Create(path);
-			src.CopyTo(dst);
+			using (var dst = File.Create(path))
+				src.CopyTo(dst);
+			await StorageFiles.CompleteExportAsync(path).ConfigureAwait(false);
 		}
 
 		// Keep the symmetric name from WPF: callers can use ResourceTreeNode.Create or

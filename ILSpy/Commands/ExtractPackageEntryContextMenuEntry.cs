@@ -112,7 +112,7 @@ namespace ICSharpCode.ILSpy.Commands
 		internal static async Task SaveAsync(DockWorkspace dockWorkspace, IReadOnlyList<SharpTreeNode> nodes, string path, bool isFile)
 		{
 			// Run in a dedicated frozen tab so browsing the tree while extraction runs can't cancel it.
-			await dockWorkspace.RunInNewTabAsync("Extracting…", token => Task.Run(() => {
+			await dockWorkspace.RunInNewTabAsync("Extracting…", token => Task.Run(async () => {
 				var output = new AvaloniaEditTextOutput { Title = "Extract package entry" };
 				var stopwatch = Stopwatch.StartNew();
 				var fileNameCounts = new Dictionary<string, int>(Platform.FileNameComparer);
@@ -130,6 +130,7 @@ namespace ICSharpCode.ILSpy.Commands
 						fileNameCounts[actualFileName] = 1;
 					SaveEntry(output, entry, isFile ? path : Path.Combine(path, actualFileName));
 				}
+				await StorageFiles.CompleteExportAsync(path).ConfigureAwait(false);
 				stopwatch.Stop();
 				output.Write(string.Format(Resources.GenerationCompleteInSeconds, stopwatch.Elapsed.TotalSeconds.ToString("F1")));
 				output.WriteLine();

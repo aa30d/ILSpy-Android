@@ -507,6 +507,20 @@ namespace ICSharpCode.ILSpy.Docking
 		/// </summary>
 		public ToolPaneModel? ShowToolPane(string contentId)
 		{
+			var pane = ShowToolPaneCore(contentId);
+			if (pane != null)
+				ToolPaneShown?.Invoke(pane);
+			return pane;
+		}
+
+		/// <summary>
+		/// Raised by every <see cref="ShowToolPane"/> call, also for a pane that was active already.
+		/// The single-view shell shows one pane at a time and follows this instead of the layout.
+		/// </summary>
+		public event Action<ToolPaneModel>? ToolPaneShown;
+
+		ToolPaneModel? ShowToolPaneCore(string contentId)
+		{
 			var entry = panes.FirstOrDefault(e => string.Equals(e.Pane.Id, contentId, StringComparison.Ordinal));
 			if (entry?.Pane is not { } pane)
 				return null;

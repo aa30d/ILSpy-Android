@@ -29,10 +29,14 @@ namespace ICSharpCode.ILSpyX.Settings
 	/// </summary>
 	public sealed class MutexProtector : IDisposable
 	{
-		readonly Mutex mutex;
+		readonly Mutex? mutex;
 
 		public MutexProtector(string name)
 		{
+			// Android runs one instance of an application, and has no named mutexes.
+			if (OperatingSystem.IsAndroid())
+				return;
+
 			this.mutex = new Mutex(true, name, out bool createdNew);
 			if (createdNew)
 				return;
@@ -48,8 +52,8 @@ namespace ICSharpCode.ILSpyX.Settings
 
 		public void Dispose()
 		{
-			mutex.ReleaseMutex();
-			mutex.Dispose();
+			mutex?.ReleaseMutex();
+			mutex?.Dispose();
 		}
 	}
 }

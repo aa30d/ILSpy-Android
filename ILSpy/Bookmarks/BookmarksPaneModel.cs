@@ -31,6 +31,7 @@ using ICSharpCode.ILSpy.Docking;
 using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.TextView;
 using ICSharpCode.ILSpy.ViewModels;
+using ICSharpCode.ILSpy.Util;
 
 namespace ICSharpCode.ILSpy.Bookmarks
 {
@@ -101,8 +102,10 @@ namespace ICSharpCode.ILSpy.Bookmarks
 		async Task Export()
 		{
 			var path = await FilePickers.SaveAsync(BookmarkFileFilter, "ILSpy.Bookmarks.json", Resources.BookmarkExportTitle);
-			if (path != null)
-				manager.Export(path);
+			if (path == null)
+				return;
+			manager.Export(path);
+			await StorageFiles.CompleteExportAsync(path);
 		}
 
 		[RelayCommand]

@@ -78,7 +78,11 @@ namespace ICSharpCode.ILSpy.Commands
 
 			// Run in a dedicated frozen tab so browsing the tree while the diagram generates can't cancel it.
 			await dockWorkspace.RunInNewTabAsync(Resources.CreatingDiagram,
-				token => Task.Run(() => RunGenerator(assemblyFile, outputFolder), token)).ConfigureAwait(true);
+				token => Task.Run(async () => {
+					var output = RunGenerator(assemblyFile, outputFolder);
+					await StorageFiles.CompleteExportAsync(outputFolder).ConfigureAwait(false);
+					return output;
+				}, token)).ConfigureAwait(true);
 		}
 
 		static AvaloniaEditTextOutput RunGenerator(string assemblyFile, string outputFolder)

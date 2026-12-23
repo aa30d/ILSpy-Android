@@ -554,7 +554,7 @@ namespace ICSharpCode.ILSpy.TextView
 			// the launcher is normally resolvable from the control tree. Use the main window as a
 			// fallback because popup content can be detached while the confirmation dialog closes.
 			var launcher = TopLevel.GetTopLevel(rootStack)?.Launcher
-				?? AppEnv.UiContext.MainWindow?.Launcher;
+				?? AppEnv.UiContext.TopLevel?.Launcher;
 			if (launcher != null)
 				await launcher.LaunchUriAsync(uri);
 		}

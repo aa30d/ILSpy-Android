@@ -70,6 +70,8 @@ namespace ICSharpCode.ILSpy
 		/// </summary>
 		public static void AddOpenFolderButton(this ISmartTextOutput output, string folder)
 		{
+			if (!ShellHelper.CanShowFiles)
+				return;
 			output.AddButton(null, Resources.OpenExplorer, (_, _) => ShellHelper.OpenFolder(folder));
 			output.WriteLine();
 		}
@@ -80,6 +82,8 @@ namespace ICSharpCode.ILSpy
 		/// </summary>
 		public static void AddRevealFileButton(this ISmartTextOutput output, string file)
 		{
+			if (!ShellHelper.CanShowFiles)
+				return;
 			output.AddButton(null, Resources.OpenExplorer, (_, _) => ShellHelper.RevealFile(file));
 			output.WriteLine();
 		}

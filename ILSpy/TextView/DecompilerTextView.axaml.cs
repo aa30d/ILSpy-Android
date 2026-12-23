@@ -1410,7 +1410,7 @@ namespace ICSharpCode.ILSpy.TextView
 				return;
 
 			var launcher = TopLevel.GetTopLevel(this)?.Launcher
-				?? AppEnv.UiContext.MainWindow?.Launcher;
+				?? AppEnv.UiContext.TopLevel?.Launcher;
 			if (launcher != null)
 				await launcher.LaunchUriAsync(e.Uri);
 		}

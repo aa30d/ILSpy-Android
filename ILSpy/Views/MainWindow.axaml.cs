@@ -145,7 +145,7 @@ namespace ICSharpCode.ILSpy.Views
 			}, Avalonia.Threading.DispatcherPriority.Background);
 		}
 
-		static void SurfaceCompositionErrors(bool activate)
+		internal static void SurfaceCompositionErrors(bool activate)
 		{
 			if (!AppEnv.CompositionErrors.Any)
 				return;

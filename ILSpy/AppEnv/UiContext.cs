@@ -21,13 +21,14 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input.Platform;
 
+using ICSharpCode.ILSpy.Views;
+
 namespace ICSharpCode.ILSpy.AppEnv
 {
 	/// <summary>
-	/// Accessors for the desktop UI context. The classic-desktop lifetime cast was repeated at every
-	/// dialog-owner / clipboard / shutdown call site; centralising it here keeps those short and
-	/// consistent. Each member returns null / no-ops on non-desktop or design-time hosts where there
-	/// is no main window.
+	/// Accessors for the UI the application is currently showing: the main window of the desktop
+	/// lifetime, or the single view of a platform without windows. Members return null / no-op on
+	/// design-time hosts, where there is neither.
 	/// </summary>
 	public static class UiContext
 	{
@@ -35,8 +36,39 @@ namespace ICSharpCode.ILSpy.AppEnv
 		public static Window? MainWindow
 			=> (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
 
-		/// <summary>The main window's clipboard, or null when unavailable.</summary>
-		public static IClipboard? Clipboard => MainWindow?.Clipboard;
+		static TopLevel? singleView;
+
+		/// <summary>
+		/// What dialogs, pickers and links are opened from: the main window, or the top level showing
+		/// the single main view.
+		/// </summary>
+		public static TopLevel? TopLevel => MainWindow ?? singleView;
+
+		/// <summary>
+		/// Shows dialogs where the platform has no windows for them; null where it does.
+		/// </summary>
+		public static IDialogHost? DialogHost { get; private set; }
+
+		/// <summary>The clipboard of <see cref="TopLevel"/>, or null when unavailable.</summary>
+		public static IClipboard? Clipboard => TopLevel?.Clipboard;
+
+		/// <summary>Registers the top level that shows the single main view.</summary>
+		internal static void SetSingleView(TopLevel topLevel, IDialogHost dialogHost)
+		{
+			singleView = topLevel;
+			DialogHost = dialogHost;
+		}
+
+		/// <summary>
+		/// Unregisters <paramref name="topLevel"/>, unless another one has taken its place already.
+		/// </summary>
+		internal static void ClearSingleView(TopLevel topLevel)
+		{
+			if (!ReferenceEquals(singleView, topLevel))
+				return;
+			singleView = null;
+			DialogHost = null;
+		}
 
 		/// <summary>
 		/// Brings the main window to the foreground, restoring it if minimized. Used when a second

@@ -91,9 +91,10 @@ namespace ICSharpCode.ILSpy.Commands
 			{
 				// Run the decompile-to-file behind the tab's cancellable progress overlay, then show a
 				// result breadcrumb + Open-folder button -- the same UX the prior version's SaveToDisk had.
-				var output = await dockWorkspace.RunWithCancellation(token => Task.Run(() => {
+				var output = await dockWorkspace.RunWithCancellation(token => Task.Run(async () => {
 					var stopwatch = Stopwatch.StartNew();
 					WriteNodeToFile(node, language, path, token);
+					await StorageFiles.CompleteExportAsync(path).ConfigureAwait(false);
 					stopwatch.Stop();
 
 					var o = new AvaloniaEditTextOutput { Title = node.Text?.ToString() ?? string.Empty };

@@ -40,15 +40,15 @@ using ICSharpCode.ILSpy.ViewModels;
 namespace ICSharpCode.ILSpy;
 
 /// <summary>
-/// Builds the application's main menu as a NativeMenu and attaches it to a window.
-/// A NativeMenuBar control rendered inside the window decides at runtime whether to
+/// Builds the application's main menu as a NativeMenu and attaches it to a window, or to the top
+/// level that shows the single main view. A NativeMenuBar control rendered inside it decides at runtime whether to
 /// draw the menu inline (Windows / Linux) or hand it off to the macOS system menu bar.
 /// </summary>
 public static class MainMenu
 {
-	public static void Attach(Window window)
+	public static void Attach(TopLevel topLevel)
 	{
-		ArgumentNullException.ThrowIfNull(window);
+		ArgumentNullException.ThrowIfNull(topLevel);
 
 		// Tests and design-time previews don't bootstrap the composition host. Without it
 		// we have nothing to populate the menu with, so bail and let the empty NativeMenuBar
@@ -67,18 +67,18 @@ public static class MainMenu
 		var windowItem = AddTopLevel(menu, topLevelByTag, "_Window", nameof(Resources._Window));
 
 		PopulateViewMenu(viewItem.Menu!, settings.SessionSettings, setThemeCommand);
-		AppendRegistryCommands(menu, topLevelByTag, registry.Commands, window);
+		AppendRegistryCommands(menu, topLevelByTag, registry.Commands, topLevel);
 		AppendWindowDynamicContent(windowItem.Menu!, dockWorkspace);
 
 		if (OperatingSystem.IsMacOS())
 		{
 			TranslateGesturesForMacOS(menu);
 			var promoted = PromoteHelpToMacAppMenu(menu, topLevelByTag);
-			window.Closed += (_, _) => WithdrawHelpItems(promoted);
+			topLevel.Closed += (_, _) => WithdrawHelpItems(promoted);
 		}
 
-		RegisterGestureKeyBindings(window, menu);
-		NativeMenu.SetMenu(window, menu);
+		RegisterGestureKeyBindings(topLevel, menu);
+		NativeMenu.SetMenu(topLevel, menu);
 	}
 
 	// The Help items the most recent PromoteHelpToMacAppMenu put into the app-level NativeMenu.
@@ -93,7 +93,7 @@ public static class MainMenu
 	// matches the one the menu displays. Duplicates of the KeyBindings declared in
 	// MainWindow.axaml (e.g. Alt+Left) are harmless: KeyboardDevice stops dispatching
 	// once a binding marks the event handled, so only the first match executes.
-	static void RegisterGestureKeyBindings(Window window, NativeMenu menu)
+	static void RegisterGestureKeyBindings(TopLevel topLevel, NativeMenu menu)
 	{
 		foreach (var element in menu.Items)
 		{
@@ -110,10 +110,10 @@ public static class MainMenu
 				// that only resolves once the window is shown, so a value copied here would
 				// be null when the shortcut fires.
 				keyBinding.Bind(KeyBinding.CommandParameterProperty, item.GetObservable(NativeMenuItem.CommandParameterProperty));
-				window.KeyBindings.Add(keyBinding);
+				topLevel.KeyBindings.Add(keyBinding);
 			}
 			if (item.Menu != null)
-				RegisterGestureKeyBindings(window, item.Menu);
+				RegisterGestureKeyBindings(topLevel, item.Menu);
 		}
 	}
 
@@ -265,7 +265,7 @@ public static class MainMenu
 		NativeMenu rootMenu,
 		Dictionary<string, NativeMenuItem> topLevelByTag,
 		IReadOnlyList<ExportFactory<ICommand, MainMenuCommandMetadata>> commands,
-		Window window)
+		TopLevel topLevel)
 	{
 		var menuGroups = commands
 			.OrderBy(c => c.Metadata?.MenuOrder)
@@ -276,7 +276,7 @@ public static class MainMenu
 		var parameterHost = new Panel { IsVisible = false };
 		// The menu shows an icon at 16 device-independent pixels. Its bitmap gets the pixels that
 		// is on the most finely scaled screen; with fewer it would be scaled up there and blur.
-		double scaling = window.Screens.All.Select(screen => screen.Scaling).Append(window.RenderScaling).Max();
+		double scaling = (topLevel.Screens?.All ?? []).Select(screen => screen.Scaling).Append(topLevel.RenderScaling).Max();
 		int iconSize = (int)Math.Ceiling(16 * scaling);
 
 		foreach (var group in menuGroups)
@@ -364,7 +364,7 @@ public static class MainMenu
 
 		// As the first child: a DockPanel fills itself with its last one. A window whose content
 		// is not a panel has no place for the host, and the parameters stay null.
-		if (parameterHost.Children.Count > 0 && window.Content is Panel content)
+		if (parameterHost.Children.Count > 0 && topLevel.Content is Panel content)
 			content.Children.Insert(0, parameterHost);
 
 		NativeMenuItem GetOrAddParentItem(string menuId, string? resourceKey)

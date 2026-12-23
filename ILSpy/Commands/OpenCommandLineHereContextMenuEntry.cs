@@ -42,7 +42,7 @@ namespace ICSharpCode.ILSpy.Commands
 	[Shared]
 	public sealed class OpenCommandLineHereContextMenuEntry : IContextMenuEntry
 	{
-		public bool IsVisible(TextViewContext context) => GetDirectoriesToOpen(context).Count > 0;
+		public bool IsVisible(TextViewContext context) => Util.ShellHelper.CanShowFiles && GetDirectoriesToOpen(context).Count > 0;
 
 		public bool IsEnabled(TextViewContext context) => GetDirectoriesToOpen(context).Count > 0;
 

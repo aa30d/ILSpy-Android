@@ -73,6 +73,7 @@ namespace ICSharpCode.ILSpy.Controls.TreeView
 			AutoScrollToSelectedItem = false;
 			SelectionChanged += OnSelectionChanged;
 			DoubleTapped += OnDoubleTapped;
+			Tapped += OnTapped;
 			// Drag-drop is handled generically here and delegated to SharpTreeNode.CanDrop/Drop.
 			AddHandler(PointerPressedEvent, OnDragPointerPressed, RoutingStrategies.Tunnel);
 			AddHandler(PointerMovedEvent, OnDragPointerMoved, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -208,6 +209,27 @@ namespace ICSharpCode.ILSpy.Controls.TreeView
 				node.IsSelected = false;
 			foreach (SharpTreeNode node in e.AddedItems)
 				node.IsSelected = true;
+		}
+
+		// The expander is too small to hit with a finger, so the icon beside it, and the room up to
+		// the previous level's expander, count as part of it.
+		void OnTapped(object? sender, TappedEventArgs e)
+		{
+			if (e.Pointer.Type != PointerType.Touch || e.Source is not Visual source
+				|| source.FindAncestorOfType<ToggleButton>(includeSelf: true) != null
+				|| source.FindAncestorOfType<SharpTreeViewItem>(includeSelf: true) is not { Node: { ShowExpander: true } node } item)
+			{
+				return;
+			}
+			var expander = item.GetVisualDescendants().OfType<ToggleButton>().FirstOrDefault();
+			if (expander?.TranslatePoint(default, item) is not { } origin)
+				return;
+			const double iconEnd = 4 + 16 + 3;
+			double x = e.GetPosition(item).X;
+			if (x < origin.X - expander.Bounds.Width || x > origin.X + expander.Bounds.Width + iconEnd)
+				return;
+			SetExpanded(node, !node.IsExpanded);
+			e.Handled = true;
 		}
 
 		void OnDoubleTapped(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -633,6 +655,9 @@ namespace ICSharpCode.ILSpy.Controls.TreeView
 			pressedNode = null;
 			dragPress = null;
 			if (e.Source is not Visual hit || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+				return;
+			// Moving a finger scrolls.
+			if (e.Pointer.Type == PointerType.Touch)
 				return;
 			if (hit.FindAncestorOfType<SharpTreeViewItem>(includeSelf: true)?.Node is { } node)
 			{

@@ -1,9 +1,8 @@
-<Window xmlns="https://github.com/avaloniaui"
+<views:Dialog xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:ICSharpCode.ILSpy.Views"
         x:Class="ICSharpCode.ILSpy.Views.CreateListDialog"
-        Width="320" Height="160" CanResize="False"
-        WindowStartupLocation="CenterOwner"
-        ShowInTaskbar="False"
+        DialogWidth="320" DialogHeight="160" CanResize="False"
         Title="ILSpy">
 	<Grid Margin="12,8" RowDefinitions="Auto,Auto,*,Auto">
 		<TextBlock Grid.Row="0" Text="Enter the name of the list:" Margin="0,0,0,6" />
@@ -15,4 +14,4 @@
 			<Button Name="CancelButton" Content="Cancel" IsCancel="True" MinWidth="72" />
 		</StackPanel>
 	</Grid>
-</Window>
+</views:Dialog>

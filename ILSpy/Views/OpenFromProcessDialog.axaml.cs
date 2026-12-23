@@ -37,7 +37,7 @@ namespace ICSharpCode.ILSpy.Views
 	/// is the dll behind its native host. Closes with null when cancelled; all behavior lives
 	/// in <see cref="OpenFromProcessDialogViewModel"/>.
 	/// </summary>
-	public partial class OpenFromProcessDialog : Window
+	public partial class OpenFromProcessDialog : Dialog
 	{
 		readonly OpenFromProcessDialogViewModel viewModel;
 

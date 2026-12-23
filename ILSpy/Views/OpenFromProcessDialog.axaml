@@ -1,11 +1,10 @@
-<Window xmlns="https://github.com/avaloniaui"
+<views:Dialog xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:ICSharpCode.ILSpy.ViewModels"
+        xmlns:views="using:ICSharpCode.ILSpy.Views"
         x:Class="ICSharpCode.ILSpy.Views.OpenFromProcessDialog"
         x:DataType="vm:OpenFromProcessDialogViewModel"
-        Width="850" Height="560" MinWidth="500" MinHeight="360"
-        WindowStartupLocation="CenterOwner"
-        ShowInTaskbar="False"
+        DialogWidth="850" DialogHeight="560" DialogMinWidth="500" DialogMinHeight="360"
         CanResize="True">
 	<!-- Both lists are ListBoxes rather than DataGrids. A DataGrid derives its scroll extent
 	     from the current scroll offset, so an offset that is briefly too large inflates the
@@ -16,7 +15,7 @@
 	     header row below repeats the item templates' column widths - keep them in step. Only
 	     the last column is star-sized, so the vertical scroll bar's width comes off that
 	     column's right edge, where a left-aligned string shows no seam. -->
-	<Window.Styles>
+	<views:Dialog.Styles>
 		<!-- Rows sit flush under the header: the item padding here is the header's Margin. -->
 		<Style Selector="ListBox.columns > ListBoxItem">
 			<Setter Property="Padding" Value="4,2" />
@@ -27,7 +26,7 @@
 		<Style Selector="ListBox.columns TextBlock">
 			<Setter Property="VerticalAlignment" Value="Center" />
 		</Style>
-	</Window.Styles>
+	</views:Dialog.Styles>
 
 	<Grid Margin="12,8" RowDefinitions="Auto,2*,Auto,Auto,3*,Auto,Auto,Auto" RowSpacing="6">
 		<Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
@@ -127,4 +126,4 @@
 			<Button Name="CancelButton" IsCancel="True" MinWidth="72" />
 		</StackPanel>
 	</Grid>
-</Window>
+</views:Dialog>

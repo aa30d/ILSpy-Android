@@ -16,6 +16,7 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
+using System;
 using System.Collections.Generic;
 
 using global::Avalonia;
@@ -44,8 +45,36 @@ namespace ICSharpCode.ILSpy.AppEnv
 			Height = 480;
 			WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
-			var clipboardText = StartupExceptions.Format();
-			var details = new TextBox {
+			var view = new StartupErrorView(exceptions, Close);
+			Content = view;
+
+			KeyBindings.Add(new KeyBinding {
+				Gesture = new KeyGesture(Key.C, KeyModifiers.Control),
+				Command = new RelayCommand(view.Copy, () => !view.HasSelectedText),
+			});
+			KeyBindings.Add(new KeyBinding {
+				Gesture = new KeyGesture(Key.Escape),
+				Command = new RelayCommand(Close),
+			});
+		}
+	}
+
+	/// <summary>
+	/// The report of a failed startup: the content of <see cref="StartupErrorWindow"/>, and the main
+	/// view itself on platforms without windows.
+	/// </summary>
+	internal sealed class StartupErrorView : UserControl
+	{
+		readonly string clipboardText = StartupExceptions.Format();
+		readonly TextBox details;
+
+		/// <param name="exit">Ends the application; null where the system does that.</param>
+		public StartupErrorView(IList<ExceptionData> exceptions, Action? exit = null)
+		{
+			Bind(BackgroundProperty, this.GetResourceObservable("ILSpy.WindowBackground").ToBinding());
+			Bind(ForegroundProperty, this.GetResourceObservable("ILSpy.WindowForeground").ToBinding());
+
+			details = new TextBox {
 				IsReadOnly = true,
 				AcceptsReturn = true,
 				TextWrapping = TextWrapping.NoWrap,
@@ -64,18 +93,21 @@ namespace ICSharpCode.ILSpy.AppEnv
 			};
 
 			var copy = new Button { Content = "Copy" };
-			copy.Click += (_, _) => CopyToClipboard(clipboardText);
-
-			var exit = new Button { Content = "Exit", IsDefault = true };
-			exit.Click += (_, _) => Close();
+			copy.Click += (_, _) => Copy();
 
 			var buttons = new StackPanel {
 				Orientation = Orientation.Horizontal,
 				HorizontalAlignment = HorizontalAlignment.Right,
 				Margin = new Thickness(0, 8, 0, 0),
 				Spacing = 8,
-				Children = { copy, exit },
+				Children = { copy },
 			};
+			if (exit != null)
+			{
+				var exitButton = new Button { Content = "Exit", IsDefault = true };
+				exitButton.Click += (_, _) => exit();
+				buttons.Children.Add(exitButton);
+			}
 
 			var grid = new Grid {
 				Margin = new Thickness(12),
@@ -89,24 +121,15 @@ namespace ICSharpCode.ILSpy.AppEnv
 			grid.Children.Add(buttons);
 
 			Content = grid;
-
-			KeyBindings.Add(new KeyBinding {
-				Gesture = new KeyGesture(Key.C, KeyModifiers.Control),
-				Command = new RelayCommand(
-					() => CopyToClipboard(clipboardText),
-					() => string.IsNullOrEmpty(details.SelectedText)),
-			});
-			KeyBindings.Add(new KeyBinding {
-				Gesture = new KeyGesture(Key.Escape),
-				Command = new RelayCommand(Close),
-			});
 		}
 
-		void CopyToClipboard(string text)
+		public bool HasSelectedText => !string.IsNullOrEmpty(details.SelectedText);
+
+		public void Copy()
 		{
 			var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
 			if (clipboard != null)
-				_ = clipboard.SetTextAsync(text);
+				_ = clipboard.SetTextAsync(clipboardText);
 		}
 	}
 }

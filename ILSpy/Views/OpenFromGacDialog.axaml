@@ -1,9 +1,8 @@
-<Window xmlns="https://github.com/avaloniaui"
+<views:Dialog xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:ICSharpCode.ILSpy.Views"
         x:Class="ICSharpCode.ILSpy.Views.OpenFromGacDialog"
-        Width="750" Height="350" MinWidth="200" MinHeight="150"
-        WindowStartupLocation="CenterOwner"
-        ShowInTaskbar="False"
+        DialogWidth="750" DialogHeight="350" DialogMinWidth="200" DialogMinHeight="150"
         CanResize="True">
 	<Grid Margin="12,8" RowDefinitions="Auto,*,Auto" RowSpacing="6">
 		<Grid Grid.Row="0" ColumnDefinitions="Auto,*">
@@ -44,4 +43,4 @@
 			<Button Name="CancelButton" IsCancel="True" MinWidth="72" />
 		</StackPanel>
 	</Grid>
-</Window>
+</views:Dialog>

@@ -17,20 +17,25 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using System.Collections.Generic;
 using System.Composition.Hosting;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 
 using ICSharpCode.ILSpyX.Settings;
 
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.AssemblyTree;
+using ICSharpCode.ILSpy.Mobile;
 using ICSharpCode.ILSpy.Themes;
 using ICSharpCode.ILSpy.Views;
 
@@ -58,7 +63,7 @@ namespace ICSharpCode.ILSpy
 			ILSpyTraceListener.Install();
 			GlobalExceptionHandler.Install();
 
-			CommandLineArguments = CommandLineArguments.Create(Environment.GetCommandLineArgs()[1..]);
+			CommandLineArguments = CommandLineArguments.Create(Environment.GetCommandLineArgs().Skip(1).ToArray());
 
 			ConfigureSettingsFilePathProvider(CommandLineArguments);
 
@@ -119,8 +124,82 @@ namespace ICSharpCode.ILSpy
 				// letting a second process start. No-op when single-instance is not in force.
 				SingleInstance.NewInstanceDetected += OnNewInstanceDetected;
 			}
+			else if (ApplicationLifetime is IActivityApplicationLifetime activity)
+			{
+				activity.MainViewFactory = CreateSingleView;
+				if (this.TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activatable)
+				{
+					activatable.Activated += OnActivated;
+					activatable.Deactivated += OnDeactivated;
+				}
+				_ = Task.Run(Util.StorageFiles.DeleteAbandonedExports);
+			}
 
 			base.OnFrameworkInitializationCompleted();
+		}
+
+		MobileShell? shell;
+
+		// Runs for every activity. The view outlives the activity, and with it what the user has open.
+		Control CreateSingleView()
+		{
+			if (TryGetShell() is not { } view)
+				return new StartupErrorView(StartupExceptions.Items);
+			view.DetachFromParent();
+			return view;
+		}
+
+		MobileShell? TryGetShell()
+		{
+			if (shell != null || Composition == null || StartupExceptions.Items.Count > 0)
+				return shell;
+			try
+			{
+				shell = new MobileShell(
+					Composition.GetExport<ViewModels.MainWindowViewModel>(),
+					Composition.GetExport<Commands.ToolPaneRegistry>());
+			}
+			catch (Exception ex)
+			{
+				StartupExceptions.Items.Add(new ExceptionData(ex));
+			}
+			return shell;
+		}
+
+		void OnActivated(object? sender, ActivatedEventArgs e)
+		{
+			if (e is FileActivatedEventArgs { Files: { Count: > 0 } files })
+				OpenActivatedFilesAsync(files).HandleExceptions();
+		}
+
+		// Another application asked to open files with this one.
+		async Task OpenActivatedFilesAsync(IReadOnlyList<IStorageItem> files)
+		{
+			if (TryGetShell() is not { } view)
+				return;
+			await view.Initialized;
+			var paths = new List<string>();
+			foreach (var file in files.OfType<IStorageFile>())
+				paths.Add(await Util.StorageFiles.GetReadablePathAsync(file));
+			if (paths.Count > 0)
+				Composition!.GetExport<AssemblyTreeModel>().OpenFiles(paths.ToArray());
+		}
+
+		// An application in the background can be ended without notice, so this is the last chance to
+		// save; there is no counterpart to the exit of the desktop lifetime.
+		void OnDeactivated(object? sender, ActivatedEventArgs e)
+		{
+			if (e.Kind != ActivationKind.Background || shell == null)
+				return;
+			try
+			{
+				Composition?.GetExport<SettingsService>().Save();
+				Composition?.GetExport<Docking.DockWorkspace>().SaveLayout();
+			}
+			catch (Exception ex)
+			{
+				Debug.WriteLine($"[App] Saving in the background failed: {ex}");
+			}
 		}
 
 		// Resolves where ILSpy.xml is loaded from. Shared by normal startup and the single-instance

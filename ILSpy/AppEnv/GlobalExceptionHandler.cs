@@ -133,6 +133,17 @@ namespace ICSharpCode.ILSpy.AppEnv
 				return;
 			}
 
+			if (UiContext.DialogHost != null)
+			{
+				var dialog = new Views.Dialog { Title = "ILSpy — unhandled exception" };
+				(dialog.Content, _) = BuildContent(exception, dialog, dialog.Close, FormatForClipboard(exception));
+				dialog.Show();
+				return;
+			}
+			// Before the single view is shown there is no place for a dialog, and no way to make one.
+			if (Application.Current?.ApplicationLifetime is IActivityApplicationLifetime)
+				return;
+
 			var window = new Window {
 				Title = "ILSpy — unhandled exception",
 				Width = 720,
@@ -140,7 +151,7 @@ namespace ICSharpCode.ILSpy.AppEnv
 				WindowStartupLocation = WindowStartupLocation.CenterOwner,
 			};
 			var clipboardText = FormatForClipboard(exception);
-			var (root, details) = BuildContent(exception, window, clipboardText);
+			var (root, details) = BuildContent(exception, window, window.Close, clipboardText);
 			window.Content = root;
 			// Match the Win32 MessageBox keyboard contract: Ctrl+C copies the whole report,
 			// Esc dismisses the dialog. Skip the whole-text copy when the user has a selection
@@ -166,7 +177,7 @@ namespace ICSharpCode.ILSpy.AppEnv
 				window.Show();
 		}
 
-		static (Control root, TextBox details) BuildContent(Exception exception, Window window, string clipboardText)
+		static (Control root, TextBox details) BuildContent(Exception exception, Control host, Action close, string clipboardText)
 		{
 			// For DBus failures the bare ToString() hides the ServiceUnknown/ErrorName detail inside
 			// nested aggregates; append the fully unwrapped chain so the dialog carries it too.
@@ -193,10 +204,10 @@ namespace ICSharpCode.ILSpy.AppEnv
 			};
 
 			var copy = new Button { Content = "Copy" };
-			copy.Click += (_, _) => CopyToClipboard(window, clipboardText);
+			copy.Click += (_, _) => CopyToClipboard(host, clipboardText);
 
 			var dismiss = new Button { Content = "Close", IsDefault = true };
-			dismiss.Click += (_, _) => window.Close();
+			dismiss.Click += (_, _) => close();
 
 			var buttons = new StackPanel {
 				Orientation = Orientation.Horizontal,
@@ -229,9 +240,9 @@ namespace ICSharpCode.ILSpy.AppEnv
 			return text;
 		}
 
-		static void CopyToClipboard(Window window, string text)
+		static void CopyToClipboard(Control host, string text)
 		{
-			var clipboard = TopLevel.GetTopLevel(window)?.Clipboard;
+			var clipboard = TopLevel.GetTopLevel(host)?.Clipboard;
 			if (clipboard != null)
 				_ = clipboard.SetTextAsync(text);
 		}

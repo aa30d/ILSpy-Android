@@ -20,10 +20,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 using ICSharpCode.ILSpyX.Search;
 
@@ -41,6 +43,14 @@ namespace ICSharpCode.ILSpy.Search
 		{
 			InitializeComponent();
 			SearchResults.DoubleTapped += OnResultDoubleTapped;
+			// A finger opens with a single tap; it has no separate gesture for selecting.
+			SearchResults.Tapped += (sender, e) => {
+				if (e.Pointer.Type == PointerType.Touch
+					&& (e.Source as Visual)?.FindAncestorOfType<DataGridRow>(includeSelf: true) != null)
+				{
+					OnResultDoubleTapped(sender, e);
+				}
+			};
 			SearchResults.KeyDown += OnResultKeyDown;
 			SearchResults.AddHandler(PointerPressedEvent, OnResultsPointerPressed, RoutingStrategies.Tunnel);
 			SearchResults.AddHandler(PointerReleasedEvent, OnResultsPointerReleased, RoutingStrategies.Tunnel);

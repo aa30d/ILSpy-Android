@@ -19,7 +19,6 @@
 using System;
 using System.ComponentModel;
 using System.Composition;
-using System.Diagnostics;
 using System.Threading.Tasks;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -105,17 +104,6 @@ namespace ICSharpCode.ILSpy.ViewModels
 			IsPanelVisible = downloadUrl != null || notify;
 		}
 
-		static void OpenLink(string url)
-		{
-			try
-			{
-				Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-			}
-			catch
-			{
-				// Best-effort: silently ignore browser-launch failures (offline, no default
-				// handler, etc.). The URL is also printed in the panel so the user can copy it.
-			}
-		}
+		static void OpenLink(string url) => Util.ShellHelper.OpenUrl(url);
 	}
 }

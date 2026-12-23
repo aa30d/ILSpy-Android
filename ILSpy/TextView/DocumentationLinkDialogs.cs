@@ -25,6 +25,7 @@ using Avalonia.Layout;
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Options;
 using ICSharpCode.ILSpy.Properties;
+using ICSharpCode.ILSpy.Views;
 
 namespace ICSharpCode.ILSpy.TextView;
 
@@ -39,7 +40,7 @@ static class DocumentationLinkDialogs
 		if (allowed)
 			return true;
 
-		var owner = AppEnv.UiContext.MainWindow;
+		var owner = AppEnv.UiContext.TopLevel;
 		if (owner == null)
 			return false;
 
@@ -50,12 +51,10 @@ static class DocumentationLinkDialogs
 			IsVisible = uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps,
 			Margin = new global::Avalonia.Thickness(0, 12, 0, 0),
 		};
-		var window = new Window {
+		var window = new Dialog {
 			Title = Resources.DocumentationLinkConfirmationTitle,
 			SizeToContent = SizeToContent.WidthAndHeight,
 			CanResize = false,
-			WindowStartupLocation = WindowStartupLocation.CenterOwner,
-			ShowInTaskbar = false,
 		};
 		var buttons = new StackPanel {
 			Orientation = Orientation.Horizontal,

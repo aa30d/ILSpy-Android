@@ -45,7 +45,7 @@ namespace ICSharpCode.ILSpy.Views
 	/// <see cref="SelectedFileNames"/>. Windows-only — the GAC doesn't exist on Linux/macOS,
 	/// and the command's <c>CanExecute</c> gates on <see cref="OperatingSystem.IsWindows"/>.
 	/// </summary>
-	public partial class OpenFromGacDialog : Window
+	public partial class OpenFromGacDialog : Dialog
 	{
 		readonly ObservableCollection<GacEntry> allEntries = new();
 		readonly ObservableCollection<GacEntry> filteredEntries = new();

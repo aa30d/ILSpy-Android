@@ -219,6 +219,13 @@ namespace ICSharpCode.ILSpy.TreeNodes
 				+ $"|{language.Name} (*{language.FileExtension})|*{language.FileExtension}"
 				+ "|All files (*.*)|*.*";
 			var defaultName = PathUtilities.CleanUpFileName(assembly.ShortName, language.ProjectFileExtension);
+			// A project consists of many files next to the picked one, which a platform that grants
+			// access to single files does not let us create. Export Project asks for a folder there.
+			if (OperatingSystem.IsAndroid())
+			{
+				filter = $"{language.Name} (*{language.FileExtension})|*{language.FileExtension}";
+				defaultName = PathUtilities.CleanUpFileName(assembly.ShortName, language.FileExtension);
+			}
 			var path = await Commands.FilePickers.SaveAsync(filter, defaultName, "Save Code").ConfigureAwait(true);
 			if (string.IsNullOrEmpty(path))
 				return;

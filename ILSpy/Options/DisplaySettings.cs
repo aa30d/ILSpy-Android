@@ -34,7 +34,7 @@ namespace ICSharpCode.ILSpy.Options
 	public sealed partial class DisplaySettings : ObservableObject, ISettingsSection
 	{
 		[ObservableProperty]
-		string selectedFont = "Consolas";
+		string selectedFont = DefaultFont;
 
 		[ObservableProperty]
 		double selectedFontSize = 10.0 * 4 / 3;
@@ -114,11 +114,14 @@ namespace ICSharpCode.ILSpy.Options
 		[ObservableProperty]
 		bool highlightSymbolsUnderCaret = true;
 
+		// Android has none of the desktop code fonts and does not substitute one for an unknown name.
+		static string DefaultFont => System.OperatingSystem.IsAndroid() ? "monospace" : "Consolas";
+
 		public XName SectionName => "DisplaySettings";
 
 		public void LoadFromXml(XElement section)
 		{
-			SelectedFont = (string?)section.Attribute("Font") ?? "Consolas";
+			SelectedFont = (string?)section.Attribute("Font") ?? DefaultFont;
 			SelectedFontSize = (double?)section.Attribute("FontSize") ?? 10.0 * 4 / 3;
 			EditorZoomFactor = (double?)section.Attribute(nameof(EditorZoomFactor)) ?? 1.0;
 			ShowLineNumbers = (bool?)section.Attribute(nameof(ShowLineNumbers)) ?? false;

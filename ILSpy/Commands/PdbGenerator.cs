@@ -114,7 +114,7 @@ namespace ICSharpCode.ILSpy.Commands
 				?? new DecompilerSettings();
 
 			// Run in a dedicated frozen tab so browsing the tree while PDBs generate can't cancel it.
-			await dockWorkspace.RunInNewTabAsync(title, token => Task.Run(() => {
+			await dockWorkspace.RunInNewTabAsync(title, token => Task.Run(async () => {
 				var output = new AvaloniaEditTextOutput { Title = "Generate Portable PDB" };
 				var totalWatch = Stopwatch.StartNew();
 				foreach (var (assembly, file) in supported)
@@ -145,6 +145,7 @@ namespace ICSharpCode.ILSpy.Commands
 						output.WriteExceptionDetails(ex);
 					}
 				}
+				await StorageFiles.CompleteExportAsync(folder).ConfigureAwait(false);
 				totalWatch.Stop();
 				output.WriteLine();
 				output.Write(string.Format(Resources.GenerationCompleteInSeconds, totalWatch.Elapsed.TotalSeconds.ToString("F1")));

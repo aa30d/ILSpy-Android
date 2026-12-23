@@ -41,6 +41,30 @@ namespace ICSharpCode.ILSpy.Util
 	/// </summary>
 	public static partial class ShellHelper
 	{
+		/// <summary>
+		/// Whether the platform has a file manager that can be pointed at a path. On Android the
+		/// application's files are private to it.
+		/// </summary>
+		public static bool CanShowFiles => !OperatingSystem.IsAndroid();
+
+		/// <summary>
+		/// Opens <paramref name="url"/> in the default browser. Best-effort like the other calls.
+		/// </summary>
+		public static void OpenUrl(string url)
+		{
+			try
+			{
+				if (OperatingSystem.IsAndroid())
+					_ = AppEnv.UiContext.TopLevel?.Launcher.LaunchUriAsync(new Uri(url));
+				else
+					Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+			}
+			catch
+			{
+				// No browser, or none the shell can find.
+			}
+		}
+
 		/// <summary>Opens <paramref name="path"/> (a directory) in the OS file manager.</summary>
 		public static void OpenFolder(string path)
 		{

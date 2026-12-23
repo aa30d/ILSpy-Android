@@ -73,6 +73,11 @@ If this problem occurs, please manually install the .NET 11.0 SDK from [here](ht
 - Use `dotnet build ILSpy.Desktop.slnf` to build the cross-platform Avalonia desktop UI; run it with `dotnet run --project ILSpy`.
 - Use `dotnet build ILSpy.XPlat.slnf` to build only the CLI tool (ilspycmd) and PowerShell cmdlets.
 
+#### Android:
+
+- The Android app is the project `ILSpy.Android`, which hosts the desktop UI's code in a layout for touch screens. It is not part of the solution files because it needs the Android workload: `dotnet workload install android`, plus a JDK 21 and the Android SDK.
+- Build an APK with `dotnet publish ILSpy.Android/ILSpy.Android.csproj -c Release -p:RestoreEnablePackagePruning=false`. The workflow "Build ILSpy for Android" attaches one to each of its runs.
+
 We recommend [Visual Studio Code](https://code.visualstudio.com/) or derivatives together with [DotRush](https://github.com/JaneySprings/DotRush), which is also available for derivatives of VS Code.
 
 How to contribute

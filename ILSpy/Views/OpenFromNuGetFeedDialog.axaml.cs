@@ -17,7 +17,6 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
-using System.Diagnostics;
 
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -41,7 +40,7 @@ namespace ICSharpCode.ILSpy.Views
 	/// null when cancelled; all behavior lives in
 	/// <see cref="OpenFromNuGetFeedDialogViewModel"/>.
 	/// </summary>
-	public partial class OpenFromNuGetFeedDialog : Window
+	public partial class OpenFromNuGetFeedDialog : Dialog
 	{
 		readonly OpenFromNuGetFeedDialogViewModel viewModel;
 
@@ -118,7 +117,7 @@ namespace ICSharpCode.ILSpy.Views
 			{
 				return;
 			}
-			Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+			Util.ShellHelper.OpenUrl(url);
 		}
 	}
 }

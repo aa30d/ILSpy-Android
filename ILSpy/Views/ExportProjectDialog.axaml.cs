@@ -66,10 +66,10 @@ namespace ICSharpCode.ILSpy.Views
 	/// (one valid assembly = project mode, several = solution mode), pre-fills format/decompiler
 	/// toggles from the live settings, previews the projects to be written, and returns a
 	/// <see cref="ProjectExportOptions"/> (or <c>null</c> on cancel) via
-	/// <see cref="Window.ShowDialog{TResult}"/>. All export work happens in
+	/// <see cref="Dialog.ShowDialog{TResult}"/>. All export work happens in
 	/// <see cref="ProjectExporter"/>; this window only collects choices.
 	/// </summary>
-	public partial class ExportProjectDialog : Window
+	public partial class ExportProjectDialog : Dialog
 	{
 		readonly bool solutionMode;
 		bool hasDuplicateConflict;
@@ -216,7 +216,9 @@ namespace ICSharpCode.ILSpy.Views
 
 		async System.Threading.Tasks.Task BrowseKeyFileAsync()
 		{
-			var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions {
+			if (TopLevel.GetTopLevel(this) is not { } topLevel)
+				return;
+			var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions {
 				Title = "Select strong-name key file",
 				AllowMultiple = false,
 				FileTypeFilter = new[] {
@@ -224,7 +226,7 @@ namespace ICSharpCode.ILSpy.Views
 					FilePickerFileTypes.All,
 				},
 			});
-			var path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
+			var path = files.Count > 0 ? await Util.StorageFiles.GetReadablePathAsync(files[0]) : null;
 			if (!string.IsNullOrEmpty(path))
 				KeyFileBox.Text = path;
 		}

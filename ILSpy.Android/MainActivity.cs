@@ -18,6 +18,7 @@
 
 
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
 
 using Avalonia.Android;
@@ -38,6 +39,18 @@ namespace ICSharpCode.ILSpy.Android
 		ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout
 			| ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode | ConfigChanges.Density
 			| ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden)]
+	// Lets file managers and mail clients open an assembly with ILSpy. They know .dll and .exe files
+	// by different types, or only as binary data.
+	[IntentFilter(
+		new[] { Intent.ActionView },
+		Categories = new[] { Intent.CategoryDefault },
+		DataSchemes = new[] { "content" },
+		DataMimeTypes = new[] {
+			"application/x-msdownload",
+			"application/x-msdos-program",
+			"application/vnd.microsoft.portable-executable",
+			"application/octet-stream",
+		})]
 	public class MainActivity : AvaloniaMainActivity
 	{
 	}

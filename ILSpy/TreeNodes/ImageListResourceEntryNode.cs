@@ -37,6 +37,7 @@ using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TextView;
 using ICSharpCode.ILSpy.TreeNodes;
+using ICSharpCode.ILSpy.Util;
 
 namespace ICSharpCode.ILSpy.ImageList
 {
@@ -192,8 +193,9 @@ namespace ICSharpCode.ILSpy.ImageList
 			if (path == null)
 				return;
 			using var bmp = ImageListBitmap.Create(frame);
-			using var dst = File.Create(path);
-			bmp.Save(dst, PngBitmapEncoderOptions.Default);
+			using (var dst = File.Create(path))
+				bmp.Save(dst, PngBitmapEncoderOptions.Default);
+			await StorageFiles.CompleteExportAsync(path).ConfigureAwait(false);
 		}
 	}
 

@@ -26,11 +26,11 @@ namespace ICSharpCode.ILSpy.Views
 	/// <summary>
 	/// Modal prompt for a single text field — used by ManageAssemblyListsDialog's
 	/// New / Clone / Rename / Add-Preconfigured flows. Returns the entered name via
-	/// <see cref="Window.ShowDialog{TResult}"/>'s string result, or <c>null</c> if
+	/// <see cref="Dialog.ShowDialog{TResult}"/>'s string result, or <c>null</c> if
 	/// the user cancelled. Title and initial text are passed in by the caller so the
 	/// same window backs all four flows.
 	/// </summary>
-	public partial class CreateListDialog : Window
+	public partial class CreateListDialog : Dialog
 	{
 		TextBox listNameBox = null!;
 		Button okButton = null!;

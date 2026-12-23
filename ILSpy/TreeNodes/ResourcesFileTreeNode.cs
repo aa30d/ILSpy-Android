@@ -32,6 +32,7 @@ using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Controls;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TextView;
+using ICSharpCode.ILSpy.Util;
 
 namespace ICSharpCode.ILSpy.TreeNodes
 {
@@ -168,6 +169,7 @@ namespace ICSharpCode.ILSpy.TreeNodes
 				using var dst = File.Create(path);
 				src.CopyTo(dst);
 			}
+			await StorageFiles.CompleteExportAsync(path).ConfigureAwait(false);
 		}
 
 		/// <summary>

@@ -31,7 +31,7 @@ namespace ICSharpCode.ILSpy.Views
 	/// validated/converted to the long FrameworkName form via <see cref="TargetFrameworkConverter"/>.
 	/// Leaving it blank clears the override.
 	/// </summary>
-	public partial class SetTargetFrameworkDialog : Window
+	public partial class SetTargetFrameworkDialog : Dialog
 	{
 		// Suggestions only; any valid TFM the user types is accepted.
 		static readonly IReadOnlyList<string> CommonFrameworks = new[] {

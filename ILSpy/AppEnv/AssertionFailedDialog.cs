@@ -60,6 +60,10 @@ namespace ICSharpCode.ILSpy.AppEnv
 
 		static AssertionAction ShowOnUIThread(string message, string? detailMessage, string stackTrace)
 		{
+			// Without windows there is nothing to block on. The trace listener has logged the assert.
+			if (UiContext.DialogHost != null)
+				return AssertionAction.Ignore;
+
 			Window? owner = null;
 			if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
 				owner = desktop.MainWindow;

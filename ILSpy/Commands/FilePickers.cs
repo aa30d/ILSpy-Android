@@ -24,6 +24,7 @@ using global::Avalonia.Controls.ApplicationLifetimes;
 using global::Avalonia.Platform.Storage;
 
 using ICSharpCode.ILSpy.AppEnv;
+using ICSharpCode.ILSpy.Util;
 
 namespace ICSharpCode.ILSpy.Commands
 {
@@ -38,14 +39,15 @@ namespace ICSharpCode.ILSpy.Commands
 		/// Shows a save-file picker. <paramref name="filter"/> uses WPF SaveFileDialog syntax —
 		/// pairs of <c>display|patterns</c> joined by <c>|</c>. <paramref name="defaultFileName"/>
 		/// pre-fills the file name (no path). Returns the selected absolute path, or <c>null</c>
-		/// if the user cancelled.
+		/// if the user cancelled. The path may only stand in for the selected file, so the caller
+		/// has to pass it to <see cref="StorageFiles.CompleteExportAsync"/> after writing.
 		/// </summary>
 		public static async Task<string?> SaveAsync(
 			string filter,
 			string? defaultFileName = null,
 			string? title = null)
 		{
-			var owner = UiContext.MainWindow;
+			var owner = UiContext.TopLevel;
 			if (owner == null)
 				return null;
 
@@ -53,15 +55,22 @@ namespace ICSharpCode.ILSpy.Commands
 			var suggested = defaultFileName != null
 				? Path.GetFileName(defaultFileName)
 				: null;
+			var extension = fileTypes.Count > 0 ? GuessExtension(fileTypes[0]) : null;
+			// Android's picker appends the default extension even to a name that ends with it.
+			if (System.OperatingSystem.IsAndroid() && extension != null
+				&& suggested?.EndsWith("." + extension, System.StringComparison.OrdinalIgnoreCase) == true)
+			{
+				suggested = suggested[..^(extension.Length + 1)];
+			}
 
 			var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions {
 				Title = title,
 				FileTypeChoices = fileTypes,
 				SuggestedFileName = suggested,
-				DefaultExtension = fileTypes.Count > 0 ? GuessExtension(fileTypes[0]) : null,
+				DefaultExtension = extension,
 			});
 
-			return file?.TryGetLocalPath();
+			return file == null ? null : StorageFiles.GetWritablePath(file);
 		}
 
 		/// <summary>
@@ -71,7 +80,7 @@ namespace ICSharpCode.ILSpy.Commands
 		/// </summary>
 		public static async Task<string?> OpenAsync(string filter, string? title = null)
 		{
-			var owner = UiContext.MainWindow;
+			var owner = UiContext.TopLevel;
 			if (owner == null)
 				return null;
 
@@ -80,18 +89,18 @@ namespace ICSharpCode.ILSpy.Commands
 				AllowMultiple = false,
 				FileTypeFilter = ParseFilter(filter),
 			});
-			return files.Count == 0 ? null : files[0].TryGetLocalPath();
+			return files.Count == 0 ? null : await StorageFiles.GetReadablePathAsync(files[0]);
 		}
 
 		/// <summary>
 		/// Shows a folder-picker dialog. <paramref name="title"/> appears in the dialog
 		/// chrome. Returns the selected folder's absolute path, or <c>null</c> if the user
-		/// cancelled or the storage provider refused to give a local path (e.g. cloud
-		/// folder).
+		/// cancelled. As with <see cref="SaveAsync"/>, the caller has to pass the path to
+		/// <see cref="StorageFiles.CompleteExportAsync"/> after writing.
 		/// </summary>
 		public static async Task<string?> PickFolderAsync(string? title = null)
 		{
-			var owner = UiContext.MainWindow;
+			var owner = UiContext.TopLevel;
 			if (owner == null)
 				return null;
 
@@ -101,7 +110,7 @@ namespace ICSharpCode.ILSpy.Commands
 			});
 			if (folders.Count == 0)
 				return null;
-			return folders[0].TryGetLocalPath();
+			return StorageFiles.GetWritablePath(folders[0]);
 		}
 
 		/// <summary>"PNG (*.png)|*.png|All files|*.*" → two file types.</summary>

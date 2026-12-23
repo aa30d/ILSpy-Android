@@ -18,7 +18,6 @@
 
 using System;
 using System.Composition;
-using System.Diagnostics;
 using System.Linq;
 
 using ICSharpCode.Decompiler.TypeSystem;
@@ -119,17 +118,6 @@ namespace ICSharpCode.ILSpy.Commands
 			=> a is Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal;
 
 		static void OpenInBrowser(string url)
-		{
-			try
-			{
-				// UseShellExecute=true delegates to the OS default browser on every supported
-				// platform.
-				Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-			}
-			catch
-			{
-				// Failure to launch the browser is non-fatal — the menu item already returned.
-			}
-		}
+			=> Util.ShellHelper.OpenUrl(url);
 	}
 }

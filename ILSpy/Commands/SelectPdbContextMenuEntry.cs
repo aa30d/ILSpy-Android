@@ -68,7 +68,7 @@ namespace ICSharpCode.ILSpy.Commands
 
 		async Task ExecuteAsync(ICSharpCode.ILSpyX.LoadedAssembly assembly)
 		{
-			var owner = UiContext.MainWindow;
+			var owner = UiContext.TopLevel;
 			if (owner == null)
 				return;
 			var initialDir = Path.GetDirectoryName(assembly.FileName);
@@ -92,9 +92,7 @@ namespace ICSharpCode.ILSpy.Commands
 			});
 			if (files.Count == 0)
 				return;
-			var path = files[0].TryGetLocalPath();
-			if (string.IsNullOrEmpty(path))
-				return;
+			var path = await Util.StorageFiles.GetReadablePathAsync(files[0]);
 			await assembly.LoadDebugInfo(path);
 			// Refresh the tree node + re-decompile the current selection so the new debug
 			// symbols feed back into the output.

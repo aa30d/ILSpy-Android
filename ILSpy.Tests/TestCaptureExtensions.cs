@@ -115,6 +115,15 @@ public static class TestCapture
 		frame.Save(Path.Combine(directory, fileName), PngBitmapEncoderOptions.Default);
 	}
 
+	/// <summary>
+	/// Snapshots the window showing <paramref name="dialog"/>, like the overload for windows.
+	/// </summary>
+	public static void Capture(this ICSharpCode.ILSpy.Views.Dialog dialog, string description)
+	{
+		ArgumentNullException.ThrowIfNull(dialog);
+		dialog.HostWindow?.Capture(description);
+	}
+
 	static Window? TryGetMainWindow()
 	{
 		// ApplicationLifetime is null in headless; the [Shared] MainWindow export is the same

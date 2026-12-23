@@ -1,12 +1,11 @@
-<Window xmlns="https://github.com/avaloniaui"
+<views:Dialog xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:img="using:ICSharpCode.ILSpy"
         xmlns:vm="using:ICSharpCode.ILSpy.ViewModels"
+        xmlns:views="using:ICSharpCode.ILSpy.Views"
         x:Class="ICSharpCode.ILSpy.Views.OpenFromNuGetFeedDialog"
         x:DataType="vm:OpenFromNuGetFeedDialogViewModel"
-        Width="1000" Height="650" MinWidth="700" MinHeight="400"
-        WindowStartupLocation="CenterOwner"
-        ShowInTaskbar="False"
+        DialogWidth="1000" DialogHeight="650" DialogMinWidth="700" DialogMinHeight="400"
         CanResize="True">
 	<Grid Margin="12,8" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
 
@@ -158,4 +157,4 @@
 			<Button Grid.Column="1" Name="CancelButton" IsCancel="True" MinWidth="72" />
 		</Grid>
 	</Grid>
-</Window>
+</views:Dialog>
