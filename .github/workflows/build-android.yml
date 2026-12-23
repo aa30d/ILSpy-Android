@@ -1,0 +1,69 @@
+name: Build ILSpy for Android
+
+on:
+  push:
+    branches: '**'
+  pull_request:
+    branches: [ master, release/** ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_SDK_VERSION: '11.0.x'
+  DOTNET_SDK_QUALITY: 'ga'
+
+jobs:
+  # Skip push builds for branches whose open PR already builds them; see pr-build-gate.yml.
+  Gate:
+    permissions:
+      pull-requests: read
+    uses: ./.github/workflows/pr-build-gate.yml
+
+  Build:
+    name: Android APK
+    needs: Gate
+    if: needs.Gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        fetch-depth: 0
+        filter: blob:none
+        persist-credentials: false
+
+    - uses: actions/setup-dotnet@v6.1.0
+      with:
+        dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+        dotnet-quality: ${{ env.DOTNET_SDK_QUALITY }}
+      env:
+        DOTNET_INSTALL_DIR: ${{ runner.temp }}/.dotnet
+        DOTNET_ROOT: ${{ runner.temp }}/.dotnet
+
+    - uses: actions/setup-java@v5
+      with:
+        distribution: microsoft
+        java-version: '21'
+
+    - name: Install the Android workload
+      run: dotnet workload install android
+
+    - name: Get Version
+      shell: pwsh
+      run: ./BuildTools/ghactions-install.ps1
+
+    - name: Build APK
+      run: >
+        dotnet publish ILSpy.Android/ILSpy.Android.csproj -c Release
+        -p:RestoreEnablePackagePruning=false
+        -p:ApplicationVersion=${{ github.run_number }}
+        -p:ApplicationDisplayVersion=$(cut -d- -f1 ILSPY_VERSION)
+        -o publish
+
+    - uses: actions/upload-artifact@v7.0.2
+      with:
+        name: ILSpy Android APK
+        path: publish/*-Signed.apk
+        if-no-files-found: error

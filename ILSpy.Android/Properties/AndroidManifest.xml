@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:installLocation="auto">
+  <!-- Loading a framework's worth of metadata needs more than the default per-app heap. -->
+  <application android:label="ILSpy" android:icon="@mipmap/ilspy" android:largeHeap="true" />
+  <!-- NuGet feed browsing, symbol download and the update check. Files are only ever reached
+       through the system document picker, which needs no storage permission. -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+</manifest>
