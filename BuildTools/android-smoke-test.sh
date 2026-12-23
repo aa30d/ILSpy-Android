@@ -31,7 +31,7 @@ wait_for() {
 	while [ $SECONDS -lt $end ]; do
 		adb shell pidof $package > /dev/null || fail "$3: the process ended"
 		adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-		adb shell cat /sdcard/ui.xml 2> /dev/null | grep -qF -- "$1" && return
+		[[ $(adb shell cat /sdcard/ui.xml 2> /dev/null) == *"$1"* ]] && return
 		sleep 3
 	done
 	fail "$3: '$1' did not appear"
